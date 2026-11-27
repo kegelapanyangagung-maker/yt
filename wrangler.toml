@@ -9,7 +9,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "wannerpay"
-database_id = "GANTI_DENGAN_DATABASE_ID"
+database_id = "d6ba6bf3-0d2d-45f2-a8dd-2b18efc5e337"
 
 [vars]
 APP_NAME = "WannerPay"
