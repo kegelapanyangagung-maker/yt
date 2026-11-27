@@ -1,0 +1,15 @@
+name = "wannerpay-paykita"
+main = "src/index.js"
+compatibility_date = "2026-11-27"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "wannerpay"
+database_id = "GANTI_DENGAN_DATABASE_ID"
+
+[vars]
+APP_NAME = "WannerPay"

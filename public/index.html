@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WannerPay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#f7f4fb;color:#21152f}
+header{padding:25px;background:linear-gradient(135deg,#6d28d9,#c026d3);color:#fff}.wrap{max-width:1050px;margin:auto}
+h1{margin:0}.muted{opacity:.8}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin:20px 0}
+.card,.panel{background:#fff;border-radius:18px;padding:20px;box-shadow:0 8px 28px #30104a12}.value{font-size:25px;font-weight:800;margin-top:6px}
+.panel{margin-bottom:20px}input{padding:12px;border:1px solid #ddd;border-radius:10px;width:220px}button{padding:12px 16px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font-weight:700}
+#payment{margin-top:15px}.paybox{background:#f4effd;padding:15px;border-radius:12px}.url{word-break:break-all}
+table{width:100%;border-collapse:collapse}th,td{padding:12px 6px;border-bottom:1px solid #eee;text-align:left}
+.badge{padding:5px 9px;border-radius:99px;font-size:12px;font-weight:700}.PAID{background:#dcfce7;color:#166534}.PENDING{background:#fef3c7;color:#92400e}.FAILED,.EXPIRED,.CANCELLED{background:#fee2e2;color:#991b1b}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}input{width:100%;margin-bottom:8px}}
+</style></head>
+<body><header><div class="wrap"><h1>WannerPay</h1><div class="muted">PayKita QRIS + Cloudflare Workers</div></div></header>
+<main class="wrap">
+<div class="grid"><div class="card">Total<div class="value" id="total">0</div></div><div class="card">Paid<div class="value" id="paid">0</div></div><div class="card">Pending<div class="value" id="pending">0</div></div><div class="card">Revenue<div class="value" id="revenue">Rp0</div></div></div>
+<div class="panel"><h3>Buat Pembayaran QRIS</h3><input id="amount" type="number" min="1000" placeholder="Nominal, contoh 10000"> <button onclick="createPay()">Buat Pembayaran</button><div id="payment"></div></div>
+<div class="panel"><h3>Webhook</h3><div class="url" id="wh"></div></div>
+<div class="panel"><h3>Transaksi</h3><table><thead><tr><th>Order</th><th>Nominal</th><th>Status</th><th>Waktu</th></tr></thead><tbody id="rows"></tbody></table></div>
+</main>
+<script>
+const rp=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+async function load(){try{let s=await fetch('/api/stats').then(r=>r.json()),t=await fetch('/api/transactions').then(r=>r.json());let x=s.stats||{};total.textContent=x.total||0;paid.textContent=x.paid||0;pending.textContent=x.pending||0;revenue.textContent=rp(x.revenue);rows.innerHTML=(t.transactions||[]).map(a=>`<tr><td>${esc(a.transaction_id)}</td><td>${rp(a.amount)}</td><td><span class="badge ${esc(a.status)}">${esc(a.status)}</span></td><td>${esc(a.created_at)}</td></tr>`).join('')||'<tr><td colspan="4">Belum ada transaksi</td></tr>'}catch(e){}}
+async function createPay(){let amount=Number(document.getElementById('amount').value);payment.textContent='Membuat pembayaran...';let r=await fetch('/api/payment/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount})});let x=await r.json();if(!x.success){payment.textContent=x.message||'Gagal';return}let p=x.payment;payment.innerHTML=`<div class="paybox"><b>Order:</b> ${esc(x.transaction_id)}<br><b>Total:</b> ${rp(p.total||p.nominal||amount)}<br><br>${p.checkout_url?`<a href="${esc(p.checkout_url)}" target="_blank"><button>Bayar Sekarang</button></a>`:''}<br><small>QR string tersedia dari provider dan dapat dirender menjadi QRIS.</small></div>`;load()}
+wh.textContent=location.origin+'/webhook/paykita';load();setInterval(load,10000);
+</script></body></html>
